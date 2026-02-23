@@ -6,6 +6,11 @@ export default withAuth(
         const token = req.nextauth.token;
         const path = req.nextUrl.pathname;
 
+        // Redirect root "/" always to login page
+        if (path === "/") {
+            return NextResponse.redirect(new URL("/login", req.url));
+        }
+
         // Admin Protection
         if (path.startsWith("/admin") && token?.role !== "admin") {
             return NextResponse.redirect(new URL("/dashboard", req.url));
@@ -15,13 +20,16 @@ export default withAuth(
         if (path.startsWith("/recruiter") && token?.role !== "recruiter" && token?.role !== "admin") {
             return NextResponse.redirect(new URL("/dashboard", req.url));
         }
-
-        // Job Seeker Protection (optional, or specific routes)
-        // if (path.startsWith("/applications") && token?.role !== "jobseeker") { ... }
     },
     {
         callbacks: {
-            authorized: ({ token }) => !!token,
+            authorized: ({ token, req }) => {
+                const path = req.nextUrl.pathname;
+                // Always allow "/" through — we handle it above
+                if (path === "/") return true;
+                // All other protected routes require a token
+                return !!token;
+            },
         },
         pages: {
             signIn: "/login",
@@ -31,6 +39,7 @@ export default withAuth(
 
 export const config = {
     matcher: [
+        "/",                      // ← root now redirects to /login or /dashboard
         "/dashboard/:path*",
         "/admin/:path*",
         "/recruiter/:path*",

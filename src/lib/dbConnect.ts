@@ -1,33 +1,24 @@
+// IMPORTANT: dns.setServers MUST be called before mongoose is imported
+// so that the MongoDB driver uses Google DNS for SRV lookups.
+// ISPs often block DNS SRV records, causing "querySrv ECONNREFUSED" errors.
+import dns from 'dns';
+dns.setServers(['8.8.8.8', '8.8.4.4']);
+
 import mongoose from 'mongoose';
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
-
-
-interface MongooseCache {
-  conn: mongoose.Connection | null;
-  promise: Promise<mongoose.Connection> | null;
+if (!MONGODB_URI) {
+  throw new Error('Please define the MONGODB_URI environment variable inside .env.local');
 }
 
-declare global {
-  var mongoose: MongooseCache;
-}
-
-let cached = global.mongoose;
+let cached = (global as any).mongoose;
 
 if (!cached) {
-  cached = global.mongoose = { conn: null, promise: null };
+  cached = (global as any).mongoose = { conn: null, promise: null };
 }
 
 async function dbConnect() {
-  if (!MONGODB_URI) {
-    throw new Error('Please define the MONGODB_URI environment variable inside .env.local');
-  }
-
-  if (MONGODB_URI.includes('<password>')) {
-    throw new Error('Please replace <password> in your .env.local file with your actual MongoDB password.');
-  }
-
   if (cached.conn) {
     return cached.conn;
   }
@@ -35,12 +26,15 @@ async function dbConnect() {
   if (!cached.promise) {
     const opts = {
       bufferCommands: false,
+      serverSelectionTimeoutMS: 30000,
     };
 
-    cached.promise = mongoose.connect(MONGODB_URI!, opts).then((mongoose) => {
-      return mongoose.connection;
+    cached.promise = mongoose.connect(MONGODB_URI!, opts).then((m) => {
+      console.log('[dbConnect] Connected to MongoDB successfully');
+      return m;
     });
   }
+
   try {
     cached.conn = await cached.promise;
   } catch (e) {
@@ -48,9 +42,7 @@ async function dbConnect() {
     throw e;
   }
 
-  console.log("Connected to MongoDB");
   return cached.conn;
 }
-
 
 export default dbConnect;

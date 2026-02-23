@@ -12,6 +12,10 @@ export interface IJob extends Document {
         currency: string;
     };
     location: string;
+    coordinates?: {
+        type: string;
+        coordinates: number[];
+    };
     type: 'full-time' | 'part-time' | 'contract' | 'internship' | 'remote' | 'hybrid' | 'onsite';
     experienceLevel: 'entry' | 'mid' | 'senior' | 'expert';
     deadline: Date;
@@ -33,11 +37,26 @@ const JobSchema: Schema<IJob> = new Schema({
         currency: { type: String, default: 'USD' }
     },
     location: { type: String, required: true },
+    coordinates: {
+        type: {
+            type: String,
+            enum: ['Point'],
+            default: 'Point',
+            required: true
+        },
+        coordinates: {
+            type: [Number],
+            default: [0, 0],
+            required: true
+        }
+    },
     type: { type: String, enum: ['full-time', 'part-time', 'contract', 'internship', 'remote', 'hybrid', 'onsite'], required: true },
     experienceLevel: { type: String, enum: ['entry', 'mid', 'senior', 'expert'], required: true },
     deadline: { type: Date, required: true },
     status: { type: String, enum: ['active', 'closed', 'draft'], default: 'active' },
     applicantsCount: { type: Number, default: 0 }
 }, { timestamps: true });
+
+JobSchema.index({ coordinates: '2dsphere' });
 
 export const Job: Model<IJob> = mongoose.models.Job || mongoose.model<IJob>('Job', JobSchema);

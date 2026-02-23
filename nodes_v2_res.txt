@@ -1,0 +1,6 @@
+﻿--- Checking ac-e3rxrwe-shard-00-00.tikbpdc.mongodb.net ---
+STATUS: SUCCESS for ac-e3rxrwe-shard-00-00.tikbpdc.mongodb.net
+--- Checking ac-e3rxrwe-shard-00-01.tikbpdc.mongodb.net ---
+STATUS: SUCCESS for ac-e3rxrwe-shard-00-01.tikbpdc.mongodb.net
+--- Checking ac-e3rxrwe-shard-00-02.tikbpdc.mongodb.net ---
+STATUS: SUCCESS for ac-e3rxrwe-shard-00-02.tikbpdc.mongodb.net

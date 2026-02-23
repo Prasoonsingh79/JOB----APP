@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     }
 
     // ✅ Correct Model
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
     const result = await model.generateContent(message);
     const response = await result.response;
@@ -28,10 +28,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ reply: text });
 
   } catch (error: any) {
-    console.error("Error with Gemini API:", error);
+    console.error("Detailed Gemini Error:", JSON.stringify(error, null, 2));
 
     return NextResponse.json(
-      { error: error.message || "Failed to generate response" },
+      { error: error.message || "Failed to generate response", details: error },
       { status: 500 }
     );
   }

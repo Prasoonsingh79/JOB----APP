@@ -19,33 +19,52 @@ export const authOptions: NextAuthOptions = {
             },
             async authorize(credentials) {
                 if (!credentials?.email || !credentials?.password) {
+                    console.log("Auth: Missing email or password");
                     throw new Error("Invalid credentials");
                 }
 
-                await dbConnect();
+                try {
+                    await dbConnect();
+                    console.log("Auth: DB Connected, searching for user:", credentials.email);
 
-                const user = await User.findOne({ email: credentials.email });
+                    const user = await User.findOne({ email: credentials.email });
 
-                if (!user || !user.password) {
-                    throw new Error("Invalid credentials");
+                    if (!user) {
+                        console.log("Auth: User not found");
+                        throw new Error("Invalid credentials");
+                    }
+
+                    if (!user.password) {
+                        console.log("Auth: User has no password (maybe Google login?)");
+                        throw new Error("Please sign in with Google");
+                    }
+
+                    const isCorrectPassword = await bcrypt.compare(
+                        credentials.password,
+                        user.password
+                    );
+
+                    if (!isCorrectPassword) {
+                        console.log("Auth: Password mismatch");
+                        throw new Error("Invalid credentials");
+                    }
+
+                    console.log("Auth: Successful login for", user.email);
+                    return {
+                        id: user._id.toString(),
+                        email: user.email,
+                        name: user.name,
+                        image: user.image,
+                        role: user.role
+                    };
+                } catch (error: any) {
+                    console.error("Auth Exception (full):", error);
+                    // Give a user-friendly message but separate DB errors from credential errors
+                    if (error.message?.includes("connect") || error.message?.includes("ECONNREFUSED") || error.message?.includes("querySrv") || error.message?.includes("server")) {
+                        throw new Error("Database connection failed. Please try again.");
+                    }
+                    throw new Error(error.message || "Authentication failed");
                 }
-
-                const isCorrectPassword = await bcrypt.compare(
-                    credentials.password,
-                    user.password
-                );
-
-                if (!isCorrectPassword) {
-                    throw new Error("Invalid credentials");
-                }
-
-                return {
-                    id: user._id.toString(),
-                    email: user.email,
-                    name: user.name,
-                    image: user.image,
-                    role: user.role
-                };
             }
         })
     ],

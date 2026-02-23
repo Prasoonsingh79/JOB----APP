@@ -10,7 +10,7 @@ export async function GET(
     try {
         await dbConnect();
         const { id } = await params; // Await params
-        const job = await Job.findById(id).populate('companyId');
+        const job = await Job.findById(id).populate('companyId').populate('recruiterId');
 
         if (!job) {
             return NextResponse.json({ error: "Job not found" }, { status: 404 });
@@ -23,12 +23,20 @@ export async function GET(
     }
 }
 
-export async function PUT(req: Request, { params }: { params: { id: string } }) {
+export async function PUT(
+    req: Request,
+    { params }: { params: Promise<{ id: string }> }
+) {
+    const { id } = await params;
     // Add update logic for recruiters/admins
     return NextResponse.json({ message: "Not implemented yet" });
 }
 
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(
+    req: Request,
+    { params }: { params: Promise<{ id: string }> }
+) {
+    const { id } = await params;
     // Add delete logic
     return NextResponse.json({ message: "Not implemented yet" });
 }

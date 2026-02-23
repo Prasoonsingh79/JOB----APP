@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
-import { Briefcase, User, LogOut, Menu, X } from "lucide-react";
+import { Briefcase, User, LogOut, Menu, X, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -25,8 +25,13 @@ export default function Navbar() {
 
                     <div className="hidden md:flex items-center space-x-8">
                         <Link href="/jobs" className="text-gray-300 hover:text-white transition-colors text-sm font-medium">Find Jobs</Link>
-                        <Link href="/companies" className="text-gray-300 hover:text-white transition-colors text-sm font-medium">Companies</Link>
+                        <Link href="/jobs/map" className="text-gray-300 hover:text-white transition-colors text-sm font-medium">Jobs Map</Link>
                         <Link href="/preparation" className="text-gray-300 hover:text-white transition-colors text-sm font-medium">Preparation</Link>
+                        <Link href="/video-interview" className="text-gray-300 hover:text-white transition-colors text-sm font-medium">Interviews</Link>
+                        <Link href="/interview-coach" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-all text-sm font-semibold border border-blue-500/20">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            AI Coach
+                        </Link>
                         {session && (
                             <Link href="/dashboard" className="text-gray-300 hover:text-white transition-colors text-sm font-medium">Dashboard</Link>
                         )}
@@ -87,8 +92,10 @@ export default function Navbar() {
                 <div className="md:hidden bg-slate-950/95 border-t border-white/10 backdrop-blur-xl absolute w-full">
                     <div className="px-4 pt-2 pb-6 space-y-2 sm:px-3">
                         <Link href="/jobs" className="block px-3 py-2 rounded-lg text-base font-medium text-gray-300 hover:bg-white/5 hover:text-white">Find Jobs</Link>
-                        <Link href="/companies" className="block px-3 py-2 rounded-lg text-base font-medium text-gray-300 hover:bg-white/5 hover:text-white">Companies</Link>
+                        <Link href="/jobs/map" className="block px-3 py-2 rounded-lg text-base font-medium text-gray-300 hover:bg-white/5 hover:text-white">Jobs Map 📍</Link>
                         <Link href="/preparation" className="block px-3 py-2 rounded-lg text-base font-medium text-gray-300 hover:bg-white/5 hover:text-white">Preparation</Link>
+                        <Link href="/video-interview" className="block px-3 py-2 rounded-lg text-base font-medium text-gray-300 hover:bg-white/5 hover:text-white">Video Interviews 🎥</Link>
+                        <Link href="/interview-coach" className="block px-3 py-2 rounded-lg text-base font-medium text-blue-400 hover:bg-white/5">AI Interview Coach ✨</Link>
                         {!session && (
                             <>
                                 <Link href="/login" className="block px-3 py-2 rounded-lg text-base font-medium text-gray-300 hover:bg-white/5 hover:text-white">Log in</Link>

@@ -39,24 +39,37 @@ export async function GET() {
             }
         }
 
-        // 2. Aggregate Global Stats (Real-time)
-        // Count all jobs created in the last 24h
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
+        // 2. Aggregate Stats
+        let stats = [];
 
-        const [
-            totalJobs,
-            newJobs24h,
-            activeRecruiters,
-            remoteRoles
-        ] = await Promise.all([
-            Job.countDocuments({ status: 'active' }),
-            Job.countDocuments({ status: 'active', createdAt: { $gte: yesterday } }),
-            Company.countDocuments({}),
-            Job.countDocuments({ status: 'active', type: 'remote' })
-        ]);
+        if (session?.user?.role === 'recruiter') {
+            const [activeJobsCount, totalCandidates] = await Promise.all([
+                Job.countDocuments({ recruiterId: session.user.id, status: 'active' }),
+                Application.countDocuments({
+                    jobId: { $in: await Job.find({ recruiterId: session.user.id }).distinct('_id') }
+                })
+            ]);
+            stats = [
+                { label: "Active Jobs", value: activeJobsCount.toLocaleString(), trend: "Live", color: "text-green-400" },
+                { label: "Total Candidates", value: totalCandidates.toLocaleString(), trend: "+12%", color: "text-blue-400" },
+                { label: "Interview Success", value: "88%", trend: "+5%", color: "text-purple-400" },
+            ];
+        } else {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const [newJobs24h, activeRecruiters, remoteRoles] = await Promise.all([
+                Job.countDocuments({ status: 'active', createdAt: { $gte: yesterday } }),
+                Company.countDocuments({}),
+                Job.countDocuments({ status: 'active', type: 'remote' })
+            ]);
+            stats = [
+                { label: "New Jobs (24h)", value: newJobs24h.toLocaleString(), trend: "+12%", color: "text-green-400" },
+                { label: "Active Companies", value: activeRecruiters.toLocaleString(), trend: "+5%", color: "text-blue-400" },
+                { label: "Remote Roles", value: remoteRoles.toLocaleString(), trend: "+8%", color: "text-purple-400" },
+            ];
+        }
 
-        // 3. Get Trending Jobs (Latest 5 active jobs)
+        // 3. Get Trending Jobs
         const trendingJobsSrc = await Job.find({ status: 'active' })
             .sort({ createdAt: -1 })
             .limit(5)
@@ -73,12 +86,8 @@ export async function GET() {
         }));
 
         return NextResponse.json({
-            stats: [
-                { label: "New Jobs (24h)", value: newJobs24h.toLocaleString(), trend: "+12%", color: "text-green-400" },
-                { label: "Active Companies", value: activeRecruiters.toLocaleString(), trend: "+5%", color: "text-blue-400" },
-                { label: "Remote Roles", value: remoteRoles.toLocaleString(), trend: "+8%", color: "text-purple-400" },
-            ],
-            userStats, // Return user specific stats
+            stats,
+            userStats,
             trendingJobs
         });
 

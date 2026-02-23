@@ -22,6 +22,7 @@ export interface IUser extends Document {
     }[];
     resumeUrl?: string;
     location?: string;
+    phoneNumber?: string;
     portfolioLinks?: {
         name: string;
         url: string;
@@ -61,6 +62,7 @@ const UserSchema: Schema<IUser> = new Schema({
     }],
     resumeUrl: { type: String },
     location: { type: String },
+    phoneNumber: { type: String },
     portfolioLinks: [{
         name: String,
         url: String

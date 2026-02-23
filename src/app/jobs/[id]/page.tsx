@@ -4,11 +4,14 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { Loader2, MessageSquare, ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
 export default function JobDetailsPage() {
     const { id } = useParams();
+    const router = useRouter();
     const { data: session } = useSession();
     const [job, setJob] = useState<any>(null);
     const [loading, setLoading] = useState(true);
@@ -65,7 +68,15 @@ export default function JobDetailsPage() {
 
     return (
         <div className="max-w-4xl mx-auto px-4 py-8">
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8">
+            <Button
+                variant="ghost"
+                onClick={() => router.back()}
+                className="mb-6 pl-0 hover:bg-transparent hover:text-blue-600 gap-2 font-medium"
+            >
+                <ArrowLeft className="h-4 w-4" /> Back to Search
+            </Button>
+
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
                 <div className="flex justify-between items-start mb-6">
                     <div>
                         <h1 className="text-3xl font-bold text-gray-900 mb-2">{job.title}</h1>
@@ -73,9 +84,16 @@ export default function JobDetailsPage() {
                         <div className="text-sm text-gray-500">Posted {new Date(job.createdAt).toLocaleDateString()}</div>
                     </div>
                     {session?.user.role === 'jobseeker' && (
-                        <Button onClick={handleApply} disabled={applying}>
-                            {applying ? "Applying..." : "Apply Now"}
-                        </Button>
+                        <div className="flex gap-3">
+                            <Link href={`/messages?contactId=${job.recruiterId?._id}`}>
+                                <Button variant="outline" className="border-gray-200 hover:bg-gray-50 gap-2">
+                                    <MessageSquare className="w-4 h-4" /> Message Recruiter
+                                </Button>
+                            </Link>
+                            <Button onClick={handleApply} disabled={applying} className="bg-blue-600 hover:bg-blue-500 text-white">
+                                {applying ? "Applying..." : "Apply Now"}
+                            </Button>
+                        </div>
                     )}
                 </div>
 

@@ -3,7 +3,26 @@
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Loader2, Briefcase, FileText, User, LayoutDashboard, MessageSquare, Settings, LogOut, TrendingUp, Globe, Bell, Search, MapPin, DollarSign, Bookmark, Calendar, ArrowRight } from "lucide-react";
+import {
+    LayoutDashboard,
+    MessageSquare,
+    Briefcase,
+    Globe,
+    FileText,
+    User,
+    Settings,
+    Bell,
+    Search,
+    TrendingUp,
+    MapPin,
+    DollarSign,
+    Calendar,
+    ArrowRight,
+    SearchCode,
+    Loader2,
+    Bookmark,
+    LogOut
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import toast from "react-hot-toast";
@@ -31,6 +50,7 @@ export default function DashboardPage() {
     const [applications, setApplications] = useState<any[]>([]);
     const [stats, setStats] = useState<any[]>([]);
     const [trendingJobs, setTrendingJobs] = useState<any[]>([]);
+    const [topTalent, setTopTalent] = useState<any[]>([]);
     const [userStats, setUserStats] = useState({ profileViews: 0, recentVisitors: [] });
     const [loading, setLoading] = useState(true);
 
@@ -58,6 +78,15 @@ export default function DashboardPage() {
                         setStats(dataStats.stats || []);
                         setTrendingJobs(dataStats.trendingJobs || []);
                         setUserStats(dataStats.userStats || { profileViews: 0, recentVisitors: [] });
+                    }
+
+                    // Fetch Talent if Recruiter
+                    if (session.user.role === 'recruiter') {
+                        const resTalent = await fetch('/api/recruiter/talent');
+                        if (resTalent.ok) {
+                            const dataTalent = await resTalent.json();
+                            setTopTalent(dataTalent);
+                        }
                     }
                 } catch (error) {
                     console.error("Failed to fetch dashboard data", error);
@@ -103,9 +132,16 @@ export default function DashboardPage() {
                             </Link>
                             <Link href="/applications">
                                 <Button variant="ghost" className="w-full justify-start text-gray-400 hover:text-white hover:bg-white/5">
-                                    <Briefcase className="mr-3 h-5 w-5" /> My Applications
+                                    <Briefcase className="mr-3 h-5 w-5" /> {session.user.role === 'recruiter' ? 'All Applications' : 'My Applications'}
                                 </Button>
                             </Link>
+                            {session.user.role === 'recruiter' && (
+                                <Link href="/discovery">
+                                    <Button variant="ghost" className="w-full justify-start text-gray-400 hover:text-white hover:bg-white/5">
+                                        <SearchCode className="mr-3 h-5 w-5 text-blue-400" /> Talent Discovery
+                                    </Button>
+                                </Link>
+                            )}
                             <Link href="/jobs">
                                 <Button variant="ghost" className="w-full justify-start text-gray-400 hover:text-white hover:bg-white/5">
                                     <Globe className="mr-3 h-5 w-5" /> Browse Jobs
@@ -167,7 +203,7 @@ export default function DashboardPage() {
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
                                 <input
                                     type="text"
-                                    placeholder="Search for jobs, companies..."
+                                    placeholder={session.user.role === 'recruiter' ? "Search for candidates, skills..." : "Search for jobs, companies..."}
                                     className="bg-slate-800/50 border border-white/10 rounded-full pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 w-full transition-all"
                                 />
                             </div>
@@ -175,10 +211,23 @@ export default function DashboardPage() {
                                 <Bell className="h-5 w-5" />
                                 <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full"></span>
                             </Button>
-                            {session.user.role === 'recruiter' && (
-                                <Link href="/post-job">
+                            {session.user.role === 'recruiter' ? (
+                                <div className="flex gap-3">
+                                    <Link href="/messages">
+                                        <Button className="bg-white/5 hover:bg-white/10 text-blue-400 border border-blue-500/30 rounded-full px-6 h-10 gap-2">
+                                            <MessageSquare className="h-4 w-4" /> Message Talent
+                                        </Button>
+                                    </Link>
+                                    <Link href="/post-job">
+                                        <Button className="bg-blue-600 hover:bg-blue-500 rounded-full px-6 h-10 shadow-lg shadow-blue-500/20">
+                                            <Briefcase className="mr-2 h-4 w-4" /> Post Job
+                                        </Button>
+                                    </Link>
+                                </div>
+                            ) : (
+                                <Link href="/jobs">
                                     <Button className="bg-blue-600 hover:bg-blue-500 rounded-full px-6 h-10">
-                                        <Briefcase className="mr-2 h-4 w-4" /> Post Job
+                                        Find Jobs
                                     </Button>
                                 </Link>
                             )}
@@ -304,7 +353,16 @@ export default function DashboardPage() {
                                                         </span>
                                                     </td>
                                                     <td className="px-6 py-4 text-right">
-                                                        <Button size="sm" variant="ghost" className="h-8 text-gray-400 hover:text-white">Details</Button>
+                                                        {session.user.role === 'recruiter' ? (
+                                                            <div className="flex justify-end gap-2">
+                                                                <Link href={`/messages?contactId=${app.applicantId?._id}`}>
+                                                                    <Button size="sm" variant="ghost" className="h-8 text-blue-400 hover:text-blue-300 hover:bg-blue-500/10">Chat</Button>
+                                                                </Link>
+                                                                <Button size="sm" variant="ghost" className="h-8 text-gray-400 hover:text-white">Review</Button>
+                                                            </div>
+                                                        ) : (
+                                                            <Button size="sm" variant="ghost" className="h-8 text-gray-400 hover:text-white">Details</Button>
+                                                        )}
                                                     </td>
                                                 </tr>
                                             )) : (
@@ -324,42 +382,74 @@ export default function DashboardPage() {
                         <div className="xl:col-span-4 space-y-8">
 
                             {/* Who Viewed Your Profile - NEW WIDGET */}
-                            <div className="bg-slate-900/50 backdrop-blur-md rounded-2xl p-6 border border-white/10">
-                                <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-                                    <User className="h-5 w-5 text-pink-400" /> Who Viewed You
-                                </h3>
-                                <div className="space-y-4">
-                                    {(userStats.recentVisitors && userStats.recentVisitors.length > 0) ? userStats.recentVisitors.map((visit: any, i: number) => (
-                                        <div key={i} className="flex items-center gap-3 p-2 hover:bg-white/5 rounded-lg transition-colors">
-                                            <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center border border-white/10 overflow-hidden">
-                                                {visit.logo ? (
-                                                    <img src={visit.logo} alt={visit.company} className="w-full h-full object-cover" />
-                                                ) : (
-                                                    <span className="text-xs font-bold text-gray-400">{visit.company[0]}</span>
-                                                )}
+                            {/* Recruiter specific Talent Discovery or Job Seeker profile views */}
+                            {session.user.role === 'recruiter' ? (
+                                <div className="bg-slate-900/50 backdrop-blur-md rounded-2xl p-6 border border-white/10">
+                                    <h3 className="font-bold text-lg mb-4 flex items-center gap-2 text-blue-400">
+                                        <User className="h-5 w-5" /> Available Talent
+                                    </h3>
+                                    <div className="space-y-4">
+                                        {topTalent.length > 0 ? topTalent.map((talent: any) => (
+                                            <div key={talent._id} className="flex items-center gap-3 p-3 bg-white/5 rounded-xl hover:bg-white/10 transition-all border border-transparent hover:border-white/10 group">
+                                                <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center border border-white/10 overflow-hidden">
+                                                    {talent.image ? <img src={talent.image} alt="" className="w-full h-full object-cover" /> : <User className="h-5 w-5 text-gray-500" />}
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="font-bold text-white text-sm truncate">{talent.name}</p>
+                                                    <p className="text-[10px] text-gray-500 truncate">{talent.skills?.join(', ') || 'General Talent'}</p>
+                                                </div>
+                                                <Link href={`/messages?contactId=${talent._id}`}>
+                                                    <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full bg-blue-500/10 text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <MessageSquare className="h-4 w-4" />
+                                                    </Button>
+                                                </Link>
                                             </div>
-                                            <div className="flex-1">
-                                                <p className="font-semibold text-white text-sm">{visit.company}</p>
-                                                <p className="text-xs text-gray-400">{Date.now() - new Date(visit.viewedAt).getTime() < 86400000 ? 'Today' : new Date(visit.viewedAt).toLocaleDateString()}</p>
-                                            </div>
-                                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-blue-400 hover:text-blue-300">
-                                                <ArrowRight className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    )) : (
-                                        <div className="text-center py-6 text-gray-500 text-sm">
-                                            No recent profile views.
-                                            <br />
-                                            <span className="text-xs">Optimize your profile to get noticed!</span>
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="mt-4 pt-4 border-t border-white/10">
-                                    <Link href="/profile/stats" className="text-xs text-blue-400 hover:text-blue-300 flex items-center justify-center gap-1">
-                                        View all analytics <ArrowRight className="h-3 w-3" />
+                                        )) : (
+                                            <div className="text-center py-6 text-gray-500 text-sm">No talent found</div>
+                                        )}
+                                    </div>
+                                    <Link href="/discovery">
+                                        <Button variant="ghost" className="w-full mt-4 text-xs text-blue-400">Explore All Talent</Button>
                                     </Link>
                                 </div>
-                            </div>
+                            ) : (
+                                <div className="bg-slate-900/50 backdrop-blur-md rounded-2xl p-6 border border-white/10">
+                                    <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+                                        <User className="h-5 w-5 text-pink-400" /> Who Viewed You
+                                    </h3>
+                                    <div className="space-y-4">
+                                        {(userStats.recentVisitors && userStats.recentVisitors.length > 0) ? userStats.recentVisitors.map((visit: any, i: number) => (
+                                            <div key={i} className="flex items-center gap-3 p-2 hover:bg-white/5 rounded-lg transition-colors">
+                                                <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center border border-white/10 overflow-hidden">
+                                                    {visit.logo ? (
+                                                        <img src={visit.logo} alt={visit.company} className="w-full h-full object-cover" />
+                                                    ) : (
+                                                        <span className="text-xs font-bold text-gray-400">{visit.company[0]}</span>
+                                                    )}
+                                                </div>
+                                                <div className="flex-1">
+                                                    <p className="font-semibold text-white text-sm">{visit.company}</p>
+                                                    <p className="text-xs text-gray-400">{Date.now() - new Date(visit.viewedAt).getTime() < 86400000 ? 'Today' : new Date(visit.viewedAt).toLocaleDateString()}</p>
+                                                </div>
+                                                <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-blue-400 hover:text-blue-300">
+                                                    <ArrowRight className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        )) : (
+                                            <div className="text-center py-6 text-gray-500 text-sm">
+                                                No recent profile views.
+                                                <br />
+                                                <span className="text-xs">Optimize your profile to get noticed!</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="mt-4 pt-4 border-t border-white/10">
+                                        <Link href="/profile/stats" className="text-xs text-blue-400 hover:text-blue-300 flex items-center justify-center gap-1">
+                                            View all analytics <ArrowRight className="h-3 w-3" />
+                                        </Link>
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Trending Jobs Widget */}
                             <div className="bg-slate-900/50 backdrop-blur-md rounded-2xl p-6 border border-white/10 h-auto">
